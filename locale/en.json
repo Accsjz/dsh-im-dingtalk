@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "IM bots (dsh-im)",
-    "description": "Connect Telegram, WhatsApp, Slack, Discord, Matrix, WeChat, Feishu, WeCom, DingTalk, and QQ to DSH."
+    "title": "DingTalk Bot (dsh-im)",
+    "description": "Connect DingTalk bots to DeepSeek Harness with per-bot roles, Chinese shortcuts, and numbered switching."
   }
 }

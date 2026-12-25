@@ -15,20 +15,14 @@ import { larkSdkHandshakePatch } from './lark-sdk-handshake-patch.mjs';
 const sourceDirectory = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(sourceDirectory, '../..');
 const outputPath = resolve(packageRoot, 'lib/index.js');
-// `--channels=feishu` or DSH_IM_CHANNELS=feishu builds a Host bundle with only
-// those channels; unset keeps every channel (what the npm package ships).
+// This fork ships only DingTalk. The shared selection code still runs so the
+// Client bundle receives the same disabled-channel list and cannot show stale
+// tabs for channels that are no longer part of the Host.
 const selection = parseChannelSelection(channelSelectionArgument(process.argv.slice(2)));
 const externalRuntimePackages = [
-  '@tencent-connect/qqbot-connector',
-  '@tencent-connect/qqbot-nodejs',
-  '@wecom/aibot-node-sdk',
   'dingtalk-stream',
-  'imapflow',
-  'mailparser',
-  'nodemailer',
   'qrcode',
   'sharp',
-  'undici',
 ];
 const external = externalRuntimePackages.flatMap((name) => [name, `${name}/*`]);
 

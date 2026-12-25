@@ -6,6 +6,67 @@ export default {
 
   '钉钉机器人已连接 DeepSeek Harness。': 'The DingTalk bot is connected to DeepSeek Harness.',
   '/m 或 /menu  打开下拉操作菜单': '/m or /menu  Open the dropdown action menu',
+  '钉钉快捷指令（直接发送，无需加 /）': 'DingTalk shortcuts (send directly, no / needed)',
+  '会话、项目｜查看全部会话或项目；回复数字切换（5 分钟内有效）':
+    '会话 (sessions), 项目 (projects) | List all sessions or projects; reply with a number to switch (valid for 5 minutes)',
+  '新建会话 [标题]｜当前｜上一个会话｜下一个会话｜重命名会话 新标题':
+    '新建会话 [title] (new session) | 当前 (current) | 上一个会话 / 下一个会话 (previous / next session) | 重命名会话 NEW_TITLE (rename session)',
+  '历史 [条数]｜模型 [序号]｜预设 [序号]｜推理等级 [序号]':
+    '历史 [count] (history) | 模型 [number] (model) | 预设 [number] (preset) | 推理等级 [number] (reasoning effort)',
+  '状态｜帮助｜停止任务｜压缩上下文｜清空上下文｜重置会话':
+    '状态 (status) | 帮助 (help) | 停止任务 (stop) | 压缩上下文 (compact) | 清空上下文 (clear context) | 重置会话 (reset session)',
+  '列表选择时回复「取消」退出；回答提问、审批或批量输入时，数字优先用于当前交互。':
+    'Reply 取消 to dismiss a numbered list. Numbers answer a pending question or approval, and belong to batch input while it is collecting.',
+  '以下为完整的 / 命令：': 'Complete slash commands:',
+  '全部会话（{count} 个，来自 {projects} 个项目）：': 'All sessions ({count} in {projects} projects):',
+  '回复列表中的数字即可切换；{minutes} 分钟内有效，回复「取消」退出。':
+    'Reply with a number from the list to switch; valid for {minutes} minutes. Reply 取消 to dismiss.',
+  '另有 {count} 个项目暂时无法读取，未包含在列表中。':
+    '{count} more projects could not be read and are not included.',
+  '有 {count} 条无效会话记录，已跳过。': 'Skipped {count} invalid session records.',
+  '已隐藏 {count} 个归档会话。': '{count} archived sessions are hidden.',
+  '项目：{project}': 'Project: {project}',
+  '（该项目暂无可切换的会话）': '(No sessions available in this project)',
+  '（当前会话）': '(current session)',
+  '全部项目中暂无可切换的会话。': 'There are no sessions available to switch to in any project.',
+  '暂时无法获取项目列表，请稍后重试。': 'Could not load the project list right now. Try again later.',
+  '当前项目：{project}': 'Current project: {project}',
+  '全部项目（{count}）：': 'All projects ({count}):',
+  '回复数字切换当前聊天的项目；{minutes} 分钟内有效，回复「取消」退出。':
+    'Reply with a number to switch this chat\'s project; valid for {minutes} minutes. Reply 取消 to dismiss.',
+  '这里只切换当前聊天使用的项目，不影响其他聊天。':
+    'Only this chat changes project; other chats are unaffected.',
+  '当前会话：尚未绑定（发送「新建会话」或直接提问）':
+    'Current session: none (send 新建会话 or just ask a question)',
+  '当前会话：{id}': 'Current session: {id}',
+  '暂时无法读取当前项目。': 'The current project is temporarily unavailable.',
+  '发送「会话」或「项目」查看列表，再回复数字切换。':
+    'Send 会话 or 项目 to view a list, then reply with a number to switch.',
+  '选择列表已失效，请重新发送「会话」或「项目」。':
+    'This numbered list is no longer active. Send 会话 or 项目 to see a fresh list.',
+  '列表选择已过期，请重新发送「会话」或「项目」。':
+    'The numbered list has expired. Send 会话 or 项目 to see a fresh list.',
+  '列表中没有编号 {number}。请选择 1–{count}，或回复「取消」退出。':
+    'There is no number {number} in the list. Choose 1–{count}, or reply 取消 to dismiss.',
+  '列表中没有这个编号。请回复列表中的数字，或回复「取消」退出。':
+    'There is no such number in the list. Reply with a number from the list, or reply 取消 to dismiss.',
+  '已取消本次选择。': 'Selection cancelled.',
+  '请在「重命名会话」后加上新标题，例如：重命名会话 修复登录。':
+    'Add the new title after 重命名会话, for example: 重命名会话 Fix login.',
+  '当前机器人已启用会话目录隔离，不能手动切换项目。':
+    'Session-directory isolation is enabled for this bot, so its project cannot be changed manually.',
+  '这个项目已不可用，请重新发送「项目」查看列表。':
+    'This project is no longer available. Send 项目 to see the current list.',
+  '机器人正在移除或已重新接入，无法切换项目。':
+    'The bot is being removed or was reconnected, so the project could not be switched.',
+  '项目或会话状态已发生变化，请重新发送「项目」后再试。':
+    'The project or session state changed. Send 项目 again and retry.',
+  '当前机器人暂不支持按聊天切换项目。': 'This bot cannot switch projects per chat.',
+  '暂时无法切换项目，请稍后重试。': 'Could not switch the project right now. Try again later.',
+  '已切换当前聊天的项目为：{project}': 'This chat now uses the project: {project}',
+  '原会话仍保留在「会话」列表中，可以输入数字切回。':
+    'The previous session is still listed under 会话; reply with its number to switch back.',
+  '接下来发送的消息会在新项目中处理。': 'Your next messages will use the new project.',
   '会话或工作区已变化，请重新发送 /m。': 'The session or workspace changed. Send /m again.',
   '会话或工作区已变化，菜单已刷新，请重新选择。': 'The session or workspace changed. The menu was refreshed; please select again.',
   '当前任务尚未结束，请先停止任务或等待完成后再操作。': 'A task is still running. Stop it or wait until it finishes before making changes.',

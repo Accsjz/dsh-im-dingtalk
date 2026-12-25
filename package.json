@@ -1,8 +1,8 @@
 {
   "name": "@xmanrui/dsh-im",
-  "version": "5.14.1",
+  "version": "5.14.1-dingtalk.1",
   "icon": "./assets/logo-plugin-message-link-gradient.webp",
-  "description": "把微信、飞书、企微、钉钉、QQ、Telegram、WhatsApp、Slack、Discord、Matrix接入DSH。 Connect Telegram, WhatsApp, Slack, Discord, Matrix, WeChat, Feishu, WeCom, DingTalk, and QQ to DSH.",
+  "description": "把钉钉机器人接入 DeepSeek Harness：仅构建和加载钉钉单渠道，内置中文快捷指令与多机器人角色分工。A DingTalk-only DeepSeek Harness bot plugin with built-in Chinese shortcuts and per-bot roles.",
   "keywords": [
     "deepseek-harness",
     "dsh",
@@ -11,19 +11,10 @@
     "im",
     "instant-messaging",
     "chatbot",
-    "feishu",
-    "lark",
-    "wechat",
-    "wecom",
     "dingtalk",
-    "qq",
-    "slack",
-    "telegram",
-    "discord",
-    "whatsapp",
-    "imessage",
-    "matrix",
-    "ai-office"
+    "dingtalk-stream",
+    "multi-bot",
+    "skills"
   ],
   "author": "xmanrui (https://github.com/xmanrui)",
   "license": "MIT",
@@ -56,21 +47,12 @@
     "lib",
     "locale/*.json",
     "plugin-src",
-    "scripts/telegram-menu-scopes.mjs",
-    "scripts/verify-interface-language.mjs",
-    "scripts/verify-injected-context.mjs",
-    "scripts/verify-lan-management.mjs",
-    "scripts/verify-model-setting.mjs",
     "scripts/verify-package.mjs",
-    "scripts/verify-session-channel-logos.mjs",
-    "scripts/verify-session-title-prefix.mjs",
     "src",
-    "PROACTIVE_DELIVERY.md",
-    "PROACTIVE_DELIVERY.en.md",
-    "docs/client-integration.md",
-    "docs/group-history.md",
-    "docs/group-history.en.md",
+    "docs/dingtalk-shortcuts.md",
+    "docs/dingtalk-multi-bot-roles.md",
     "docs/preset-workspaces.md",
+    "examples/dingtalk-roles",
     "LICENSE",
     "README.md",
     "README.en.md",
@@ -104,32 +86,23 @@
     }
   },
   "scripts": {
-    "build": "node plugin-src/client/build.mjs && node plugin-src/host/build.mjs",
-    "build:lite": "node plugin-src/client/build.mjs --channels=feishu && node plugin-src/host/build.mjs --channels=feishu",
-    "test": "node --test test/*.test.mjs test/channels/*/*.test.mjs",
+    "build": "node plugin-src/client/build.mjs --channels=dingtalk && node plugin-src/host/build.mjs --channels=dingtalk",
+    "build:dingtalk": "npm run build",
+    "build:lite": "npm run build",
+    "test": "node --test --test-isolation=none test/channels/dingtalk/*.test.mjs test/channels/shared/i18n.test.mjs test/channels/shared/i18n-coverage.test.mjs test/access-policy.test.mjs test/access-policy-command-allowlist.test.mjs test/channel-selection.test.mjs",
     "check": "npm run build && npm test && node scripts/verify-package.mjs",
-    "build:full": "node plugin-src/client/build.mjs --channels=all && node plugin-src/host/build.mjs --channels=all",
-    "prepublishOnly": "npm run build:full && node scripts/verify-package.mjs"
+    "build:full": "npm run build",
+    "prepublishOnly": "npm run check"
   },
   "engines": {
     "node": ">=22.19"
   },
   "dependencies": {
-    "@matrix-org/olm": "3.2.15",
-    "@tencent-connect/qqbot-connector": "1.2.0",
-    "@tencent-connect/qqbot-nodejs": "1.1.0",
-    "@wecom/aibot-node-sdk": "1.0.7",
     "dingtalk-stream": "2.1.4",
-    "imapflow": "^2.0.5",
-    "mailparser": "^3.9.43",
-    "nodemailer": "^10.1.4",
-    "qrcode": "1.5.4",
-    "undici": "7.30.1"
+    "qrcode": "1.5.4"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.0.1",
-    "@larksuiteoapi/node-sdk": "1.73.0",
-    "@whiskeysockets/baileys": "7.0.0-rc14",
     "esbuild": "0.25.9",
     "https-proxy-agent": "5.0.1",
     "react": "18.3.1",
@@ -144,9 +117,6 @@
     "test": "test"
   },
   "optionalDependencies": {
-    "@tencent-qqmail/agently-cli": "^1.0.18",
-    "mpg123-decoder": "1.0.3",
-    "sharp": "0.35.5",
-    "silk-wasm": "3.7.1"
+    "sharp": "0.35.5"
   }
 }

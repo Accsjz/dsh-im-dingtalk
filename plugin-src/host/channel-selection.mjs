@@ -1,13 +1,10 @@
 /**
  * Build-time channel selection.
  *
- * The published package ships every channel in one Host bundle. `DSH_IM_CHANNELS`
- * (or `--channels=`) narrows that to a list, which is what a Feishu-only or
- * Telegram-only deployment actually loads: the build stubs every channel module
- * it was not asked for and the Host array drops the same keys, so esbuild never
- * walks the dropped channel's own import graph.
- *
- * An unset, empty or `all` value keeps the current behaviour — every channel.
+ * This fork builds and ships only DingTalk. The channel list remains here
+ * because the Client uses the same `disabled` projection to hide every removed
+ * settings tab. Any request for another channel fails loudly instead of
+ * producing a partial bundle that advertises a channel it cannot load.
  */
 
 /** Host channel keys and the directory each one lives in. */
@@ -30,6 +27,7 @@ export const CHANNELS = Object.freeze([
 ]);
 
 export const CHANNEL_KEYS = Object.freeze(CHANNELS.map((channel) => channel.key));
+export const SHIPPED_CHANNEL_KEYS = Object.freeze(['dingtalk']);
 
 /** Locate one channel by its Host key or by its directory name. */
 export function findChannel(token) {
@@ -48,16 +46,20 @@ export function parseChannelSelection(raw) {
   const tokens = typeof raw === 'string'
     ? raw.split(/[,\s]+/u).map((token) => token.trim()).filter(Boolean)
     : [];
-  if (tokens.length === 0 || tokens.includes('all')) {
-    return { selected: [...CHANNEL_KEYS], disabled: [] };
-  }
-  const unknown = tokens.filter((token) => !findChannel(token));
+  const requested = tokens.length === 0 || tokens.includes('all') ? [...SHIPPED_CHANNEL_KEYS] : tokens;
+  const unknown = requested.filter((token) => !findChannel(token));
   if (unknown.length > 0) {
     throw new Error(
-      `DSH_IM_CHANNELS: unknown channel(s) ${unknown.join(', ')}; known: ${CHANNEL_KEYS.join(', ')}`,
+      `DingTalk-only build: unknown channel(s) ${unknown.join(', ')}; known: ${CHANNEL_KEYS.join(', ')}`,
     );
   }
-  const wanted = new Set(tokens.map((token) => findChannel(token).key));
+  const wanted = new Set(requested.map((token) => findChannel(token).key));
+  const unsupported = [...wanted].filter((key) => !SHIPPED_CHANNEL_KEYS.includes(key));
+  if (unsupported.length > 0) {
+    throw new Error(
+      `DingTalk-only build: ${unsupported.join(', ')} is not shipped; only ${SHIPPED_CHANNEL_KEYS.join(', ')} is supported`,
+    );
+  }
   return {
     selected: CHANNEL_KEYS.filter((key) => wanted.has(key)),
     disabled: CHANNEL_KEYS.filter((key) => !wanted.has(key)),

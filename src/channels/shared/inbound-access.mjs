@@ -27,6 +27,7 @@ export function evaluateInboundAccess(accessPolicy, {
   hasImages = false,
   hasFiles = false,
   isCommand = isSharedLocalCommand(text, { hasImages, hasFiles }),
+  commandName,
 } = {}) {
   if (!accessPolicy) return POLICY_NOT_CONFIGURED;
   try {
@@ -47,7 +48,9 @@ export function evaluateInboundAccess(accessPolicy, {
     conversationType,
     senderIds,
     isCommand,
-    command: commandNameFromText(text),
+    // Channel-local aliases can pass the canonical slash-command name here so
+    // persisted allowlists keep the same vocabulary as explicit commands.
+    command: typeof commandName === 'string' ? commandName : commandNameFromText(text),
     ...(typeof accessPolicy.equals === 'function' ? { equals: accessPolicy.equals } : {}),
   });
 }

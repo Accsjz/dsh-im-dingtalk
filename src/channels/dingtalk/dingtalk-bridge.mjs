@@ -12,6 +12,13 @@ import {
 import { createDingTalkCardStream } from './dingtalk-card-stream.mjs';
 import { dingtalkMenuSnapshot, dingtalkMenuCommand, isDingtalkMenuCommand } from './dingtalk-menu.mjs';
 import {
+  DINGTALK_SHORTCUT_HELP_LINES,
+  DINGTALK_SHORTCUT_TTL_MS,
+  DingtalkShortcutStore,
+  parseDingtalkShortcut,
+  runDingtalkShortcut,
+} from './dingtalk-shortcuts.mjs';
+import {
   harnessAnswerForQuestion,
   harnessQuestionText,
   validHarnessQuestion,
@@ -91,6 +98,10 @@ const HELP_TEXT_LINES = [
   '钉钉机器人已连接 DeepSeek Harness。',
   '',
   '直接发送文字、图片或文件即可继续当前会话。',
+  '',
+  ...DINGTALK_SHORTCUT_HELP_LINES,
+  '',
+  '以下为完整的 / 命令：',
   '/m 或 /menu  打开下拉操作菜单',
   '/new  开启一个全新会话',
   '/compact  压缩当前会话的较早上下文',
@@ -556,6 +567,7 @@ export class DingtalkHarnessBridge {
   #interactionTasks = new Set();
   #commandTasks = new Set();
   #menus = new Map();
+  #shortcuts;
   // Keep the accepted configuration through the existing queue/reply lifecycle.
   #acceptedMessageIds = new Map();
   #approvals;
@@ -576,6 +588,8 @@ export class DingtalkHarnessBridge {
     reactionTimeoutMs = 5_000,
     maxMessageChars = 4_000,
     signal,
+    now = Date.now,
+    shortcutTtlMs = DINGTALK_SHORTCUT_TTL_MS,
   }) {
     if (!api || typeof api.sendText !== 'function') throw new TypeError('DingTalk API is required');
     if (!nonEmptyString(clientId) || !nonEmptyString(clientSecret)) {
@@ -599,6 +613,7 @@ export class DingtalkHarnessBridge {
       : 5_000;
     this.#maxMessageChars = maxMessageChars;
     this.#signal = signal;
+    this.#shortcuts = new DingtalkShortcutStore({ now, ttlMs: shortcutTtlMs });
     this.#deferred = createDeferredDeliveryCoordinator({ harness, state, signal, logger,
       deliver: (entry, outcome) => this.#deliverDeferredOutcome(entry, outcome),
     });
@@ -644,19 +659,45 @@ export class DingtalkHarnessBridge {
     const commandText = nonEmptyString(promptMessage.content) ?? '';
     const addressed = String(message.conversationType) !== '2' || message?.isInAtList === true;
     const direct = String(message.conversationType) !== '2';
+    const hasImages = hasInboundImages(promptMessage);
+    const hasFiles = hasInboundFiles(promptMessage);
+    const batchStatus = this.#batchInputs.status(key);
+    const shortcutTextAllowed = addressed
+      && String(message?.msgtype).toLowerCase() === 'text'
+      && !hasImages && !hasFiles && !hasReplyReference(promptMessage)
+      && batchStatus.phase === 'idle';
+    // A numeric reply may answer a Harness question or approval, and a number
+    // during batch collection belongs to the batch. In those states the
+    // shortcut store must not claim it, even if a prior list is still alive.
+    const allowPicker = shortcutTextAllowed
+      && !pending && !this.#approvals.hasPending(key);
+    const activePicker = allowPicker ? this.#shortcuts.peek(key, sender) : null;
+    const shortcutPlan = shortcutTextAllowed
+      ? parseDingtalkShortcut(commandText, { picker: activePicker })
+      : null;
     if (addressed) {
       const access = evaluateInboundAccess(this.#accessPolicy, {
         conversationType,
         senderIds: sender,
         text: commandText,
-        hasImages: hasInboundImages(promptMessage),
-        hasFiles: hasInboundFiles(promptMessage),
-        ...(isDingtalkMenuCommand(commandText) ? { isCommand: true } : {}),
+        hasImages,
+        hasFiles,
+        ...(shortcutPlan
+          ? { isCommand: true, commandName: shortcutPlan.commandName }
+          : isDingtalkMenuCommand(commandText) ? { isCommand: true } : {}),
       });
       if (!access.allowed) {
+        // A rejected or unrelated new message also ends this sender's
+        // ephemeral number gesture; a stale list must not survive a denial.
+        if (addressed) this.#shortcuts.clear(key, sender);
         this.#acceptedMessageIds.set(messageId, null);
         return this.#finishAccessDecision(message, messageId, sessionWebhook, access);
       }
+    }
+    // Any other addressed message from this sender ends the number gesture.
+    // A numeric picker plan keeps its entry until the runner claims it.
+    if (addressed && shortcutPlan?.type !== 'picker') {
+      this.#shortcuts.clear(key, sender);
     }
     this.#acceptedMessageIds.set(messageId, contextSnapshot === undefined ? captureContextEnhancement(
       this.#contextEnhancement,
@@ -686,7 +727,6 @@ export class DingtalkHarnessBridge {
     );
     const batchCommand = String(message?.msgtype).toLowerCase() === 'text'
       && isBatchInputCommand(commandText);
-    const batchStatus = this.#batchInputs.status(key);
     if (batchCommand && !direct && sessionWebhook && addressed) {
       return finish(this.#finishBatchResult(
         messageId,
@@ -731,17 +771,22 @@ export class DingtalkHarnessBridge {
         ));
       }
     }
-    const commandRunner = isDingtalkMenuCommand(commandText)
-      && !hasInboundFiles(promptMessage) && !hasInboundImages(promptMessage)
-      ? async () => { await this.#showMenu(message, key); }
-      : isClearCommand(commandText) ? runClearCommand
-      : isResetCommand(commandText) ? runResetCommand
-      : isHistoryCommand(commandText) ? runHistoryCommand
-      : hasInboundFiles(promptMessage) ? null : isControlCommand(commandText)
-      ? runControlCommand
-      : (isModelCommand(commandText)
-          ? runModelCommand
-          : (isPresetCommand(commandText) ? runPresetCommand : null));
+    const commandRunner = shortcutPlan
+      ? async (_text, harness, state, runKey, options) => await runDingtalkShortcut(shortcutPlan, {
+          harness, state, key: runKey, actor: sender, store: this.#shortcuts,
+          options, helpText,
+        })
+      : isDingtalkMenuCommand(commandText)
+        && !hasInboundFiles(promptMessage) && !hasInboundImages(promptMessage)
+        ? async () => { await this.#showMenu(message, key); }
+        : isClearCommand(commandText) ? runClearCommand
+        : isResetCommand(commandText) ? runResetCommand
+        : isHistoryCommand(commandText) ? runHistoryCommand
+        : hasInboundFiles(promptMessage) ? null : isControlCommand(commandText)
+        ? runControlCommand
+        : (isModelCommand(commandText)
+            ? runModelCommand
+            : (isPresetCommand(commandText) ? runPresetCommand : null));
     if (commandRunner && sessionWebhook && addressed) {
       let task;
       task = this.#processFastCommand(

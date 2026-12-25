@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "IM 机器人 (dsh-im)",
-    "description": "把微信、飞书、企微、钉钉、QQ、Telegram、WhatsApp、Slack、Discord、Matrix接入DSH。"
+    "title": "钉钉机器人 (dsh-im)",
+    "description": "把钉钉机器人接入 DeepSeek Harness，支持多机器人角色分工、默认中文快捷指令与数字切换。"
   }
 }

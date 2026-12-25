@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   CHANNEL_KEYS,
+  SHIPPED_CHANNEL_KEYS,
   channelSelectionArgument,
   describeSelection,
   disabledChannelStubs,
@@ -10,33 +11,34 @@ import {
   parseChannelSelection,
 } from '../plugin-src/host/channel-selection.mjs';
 
-test('no selection keeps every channel', () => {
+test('no selection, empty values and all resolve to the DingTalk-only build', () => {
   for (const raw of [undefined, null, '', '   ', 'all']) {
     const selection = parseChannelSelection(raw);
-    assert.deepEqual(selection.selected, [...CHANNEL_KEYS]);
-    assert.deepEqual(selection.disabled, []);
+    assert.deepEqual(selection.selected, ['dingtalk']);
+    assert.deepEqual(selection.selected, [...SHIPPED_CHANNEL_KEYS]);
+    assert.equal(selection.disabled.length, CHANNEL_KEYS.length - 1);
+    assert.ok(!selection.disabled.includes('dingtalk'));
+    assert.ok(selection.disabled.includes('feishu'));
+    assert.ok(selection.disabled.includes('weixin'));
   }
 });
 
-test('one channel disables the other thirteen', () => {
-  const selection = parseChannelSelection('feishu');
-  assert.deepEqual(selection.selected, ['feishu']);
-  assert.equal(selection.disabled.length, CHANNEL_KEYS.length - 1);
-  assert.ok(!selection.disabled.includes('feishu'));
-  assert.ok(selection.disabled.includes('weixin'));
+test('a build for another channel fails instead of returning a partial bundle', () => {
+  for (const raw of ['feishu', 'weixin', 'wecom-app', 'telegram', 'dingtalk,feishu']) {
+    assert.throws(() => parseChannelSelection(raw), /DingTalk-only build/u);
+  }
 });
 
-test('commas, spaces and both wecomApp spellings are accepted', () => {
-  assert.deepEqual(parseChannelSelection('feishu,telegram').selected, ['feishu', 'telegram']);
-  assert.deepEqual(parseChannelSelection('feishu telegram').selected, ['feishu', 'telegram']);
-  assert.deepEqual(parseChannelSelection('wecom-app').selected, ['wecomApp']);
-  assert.deepEqual(parseChannelSelection('wecomApp').selected, ['wecomApp']);
-  // Selection keeps the canonical order, not the order typed.
-  assert.deepEqual(parseChannelSelection('telegram,feishu').selected, ['feishu', 'telegram']);
+test('the only shipped channel is accepted in its documented spellings', () => {
+  for (const raw of ['dingtalk', 'dingtalk,dingtalk', ' dingtalk ', 'all,dingtalk']) {
+    const selection = parseChannelSelection(raw);
+    assert.deepEqual(selection.selected, ['dingtalk'], raw);
+    assert.equal(selection.disabled.length, CHANNEL_KEYS.length - 1, raw);
+  }
 });
 
 test('an unknown channel fails the build instead of shipping a surprise', () => {
-  assert.throws(() => parseChannelSelection('feishu,wechat'), /unknown channel\(s\) wechat/u);
+  assert.throws(() => parseChannelSelection('dingtalk,wechat'), /unknown channel\(s\) wechat/u);
 });
 
 test('the flag wins over the environment variable', () => {
@@ -91,6 +93,6 @@ test('the stub plugin only intercepts dropped channel entries', async () => {
 });
 
 test('the build log names what went in', () => {
-  assert.equal(describeSelection(parseChannelSelection(undefined)), `channels: all ${CHANNEL_KEYS.length}`);
-  assert.match(describeSelection(parseChannelSelection('feishu')), /^channels: feishu \(stubbed: 13\)$/u);
+  assert.equal(describeSelection(parseChannelSelection(undefined)), `channels: dingtalk (stubbed: ${CHANNEL_KEYS.length - 1})`);
+  assert.match(describeSelection(parseChannelSelection('dingtalk')), /^channels: dingtalk \(stubbed: 13\)$/u);
 });
